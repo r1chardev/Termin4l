@@ -40,6 +40,8 @@ signale.info(`Renderer is Chrome ${process.versions.chrome}`);
 if (!app.requestSingleInstanceLock()) {
     const sessionDir = require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), `termin4l-session-${process.pid}-`));
     app.setPath("sessionData", sessionDir);
+    // Another window is already open: skip the boot intro and the UI entrance animations
+    process.argv.push("--nointro", "--quickstart");
     signale.info(`Another Termin4l is running: opening a new window (session data in ${sessionDir})`);
 }
 

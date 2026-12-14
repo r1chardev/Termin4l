@@ -54,19 +54,12 @@ window.shortcuts = require(shortcutsFile);
 window.lastWindowState = require(lastWindowStateFile);
 
 // Load CLI parameters
-const args = ipc.invoke("get-cli-args").then(args => {
-    console.log(args);
-    if (args.includes("--nointro")) {
-        window.settings.nointroOverride = true;
-    } else {
-        window.settings.nointroOverride = false;
-    }
-    if (args.includes("--nocursor")) {
-        window.settings.nocursorOverride = true;
-    } else {
-        window.settings.nocursorOverride = false;
-    }
-});
+// Read synchronously: the intro/no-intro choice below runs before an async IPC reply could arrive
+const cliArgs = remote.process.argv;
+window.settings.nointroOverride = cliArgs.includes("--nointro");
+window.settings.nocursorOverride = cliArgs.includes("--nocursor");
+// Set by the main process when another window is already open: no entrance animations either
+window.settings.quickstartOverride = cliArgs.includes("--quickstart");
 
 // Retrieve theme override (hotswitch)
 ipc.once("getThemeOverride", (e, theme) => {
@@ -362,6 +355,11 @@ async function getDisplayName() {
 async function initUI() {
     // The main process may pick another port if the configured one is busy
     const ttyPort = await ipc.invoke("get-tty-port");
+    // Quick start: build the same UI, but straight to its final state. The steps then run in one
+    // go, without a frame in between, so no CSS transition starts and no entrance sound plays.
+    const quick = window.settings.quickstartOverride;
+    const step = ms => quick ? Promise.resolve() : _delay(ms);
+    const sound = name => { if (!quick) window.audioManager[name].play(); };
 
     document.body.innerHTML += `<section class="mod_column" id="mod_column_left">
         <h3 class="title"><p>PANEL</p><p>SYSTEM</p></h3>
@@ -374,17 +372,17 @@ async function initUI() {
         <h3 class="title"><p>PANEL</p><p>NETWORK</p></h3>
     </section>`;
 
-    await _delay(10);
+    await step(10);
 
-    window.audioManager.expand.play();
+    sound("expand");
     document.getElementById("main_shell").setAttribute("style", "height:0%;margin-bottom:30vh;");
 
-    await _delay(500);
+    await step(500);
 
     document.getElementById("main_shell").setAttribute("style", "margin-bottom: 30vh;");
     document.querySelector("#main_shell > h3.title").setAttribute("style", "");
 
-    await _delay(700);
+    await step(700);
 
     document.getElementById("main_shell").setAttribute("style", "opacity: 0;");
     document.body.innerHTML += `
@@ -397,11 +395,11 @@ async function initUI() {
         container: "keyboard"
     });
 
-    await _delay(10);
+    await step(10);
 
     document.getElementById("main_shell").setAttribute("style", "");
 
-    await _delay(270);
+    await step(270);
 
     let greeter = document.getElementById("main_shell_greeting");
 
@@ -418,21 +416,21 @@ async function initUI() {
     document.getElementById("filesystem").setAttribute("style", "");
     document.getElementById("keyboard").setAttribute("style", "");
     document.getElementById("keyboard").setAttribute("class", "animation_state_1");
-    window.audioManager.keyboard.play();
+    sound("keyboard");
 
-    await _delay(100);
+    await step(100);
 
     document.getElementById("keyboard").setAttribute("class", "animation_state_1 animation_state_2");
 
-    await _delay(1000);
+    await step(1000);
 
     greeter.setAttribute("style", "opacity: 0;");
 
-    await _delay(100);
+    await step(100);
 
     document.getElementById("keyboard").setAttribute("class", "");
 
-    await _delay(400);
+    await step(400);
 
     greeter.remove();
 
@@ -459,22 +457,26 @@ async function initUI() {
     let i = 0;
     let left = document.querySelectorAll("#mod_column_left > div");
     let right = document.querySelectorAll("#mod_column_right > div");
-    let x = setInterval(() => {
-        if (!left[i] && !right[i]) {
-            clearInterval(x);
-        } else {
-            window.audioManager.panels.play();
-            if (left[i]) {
-                left[i].setAttribute("style", "animation-play-state: running;");
+    if (quick) {
+        [...left, ...right].forEach(e => e.setAttribute("style", "animation: none; opacity: 1;"));
+    } else {
+        let x = setInterval(() => {
+            if (!left[i] && !right[i]) {
+                clearInterval(x);
+            } else {
+                window.audioManager.panels.play();
+                if (left[i]) {
+                    left[i].setAttribute("style", "animation-play-state: running;");
+                }
+                if (right[i]) {
+                    right[i].setAttribute("style", "animation-play-state: running;");
+                }
+                i++;
             }
-            if (right[i]) {
-                right[i].setAttribute("style", "animation-play-state: running;");
-            }
-            i++;
-        }
-    }, 500);
+        }, 500);
+    }
 
-    await _delay(100);
+    await step(100);
 
     // Initialize the terminal
     let shellContainer = document.getElementById("main_shell");
@@ -510,7 +512,7 @@ async function initUI() {
     };
     window.term[0].term.writeln("\x1b[1m" + `Welcome to Termin4l v${remote.app.getVersion()} - Electron v${process.versions.electron}` +"\x1b[0m");
 
-    await _delay(100);
+    await step(100);
 
     redrawTerminalCanvas('terminal0');
 
@@ -518,7 +520,7 @@ async function initUI() {
         parentId: "filesystem"
     });
 
-    await _delay(200);
+    await step(200);
 
     document.getElementById("filesystem").setAttribute("style", "opacity: 1;");
 
@@ -527,7 +529,7 @@ async function initUI() {
         window.term[window.currentTerm].resendCWD();
     }
 
-    await _delay(200);
+    await step(200);
 
     window.updateCheck = new UpdateChecker();
 }
