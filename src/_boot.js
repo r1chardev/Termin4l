@@ -33,7 +33,6 @@ signale.time("Startup");
 const electron = require("electron");
 const remoteMain = require('@electron/remote/main')
 remoteMain.initialize();
-remoteMain.enable(electron.webContents);
 const ipc = electron.ipcMain;
 ipc.handle("get-cli-args", () => process.argv);
 const path = require("path");
@@ -80,7 +79,7 @@ if (!fs.existsSync(settingsFile)) {
     fs.writeFileSync(settingsFile, JSON.stringify({
         shell: (process.platform === "win32") ? "powershell.exe" : "bash",
         shellArgs: '',
-        cwd: electron.app.getPath("userData"),
+        cwd: electron.app.getPath("home"),
         keyboard: "en-US",
         theme: "tron",
         termFontSize: 15,
@@ -220,7 +219,6 @@ function createWindow(settings) {
         backgroundColor: '#000000',
         webPreferences: {
             devTools: true,
-	    	enableRemoteModule: true,
             contextIsolation: false,
             backgroundThrottling: false,
             webSecurity: true,
@@ -258,6 +256,25 @@ function createWindow(settings) {
     signale.watch("Waiting for frontend connection...");
 }
 
+// Terminal back-ends listen on a block of ports: the main TTY uses `base`,
+// extra tabs use base+2 .. base+5. Find the first free block so a busy port
+// (e.g. another eDEX-like app on 3000) doesn't crash startup.
+function isPortFree(port) {
+    return new Promise(resolve => {
+        const srv = require("net").createServer();
+        srv.once("error", () => resolve(false));
+        srv.once("listening", () => srv.close(() => resolve(true)));
+        srv.listen(port);
+    });
+}
+async function findTtyPortBlock(base) {
+    for (let p = base; p < base + 100; p += 10) {
+        const block = [p, p+2, p+3, p+4, p+5];
+        if ((await Promise.all(block.map(isPortFree))).every(Boolean)) return p;
+    }
+    throw new Error(`No free ports for the terminal between ${base} and ${base+99}`);
+}
+
 app.on('ready', async () => {
     signale.pending(`Loading settings file...`);
     let settings = require(settingsFile);
@@ -289,14 +306,19 @@ app.on('ready', async () => {
         TERM_PROGRAM_VERSION: app.getVersion()
     }, settings.env);
 
-    signale.pending(`Creating new terminal process on port ${settings.port || '3000'}`);
+    const configuredPort = Number(settings.port) || 3000;
+    const ttyPort = await findTtyPortBlock(configuredPort);
+    if (ttyPort !== configuredPort) signale.warn(`Port ${configuredPort} is busy, using ${ttyPort} instead`);
+    ipc.handle("get-tty-port", () => ttyPort);
+
+    signale.pending(`Creating new terminal process on port ${ttyPort}`);
     tty = new Terminal({
         role: "server",
         shell: settings.shell,
         params: settings.shellArgs || '',
         cwd: settings.cwd,
         env: cleanEnv,
-        port: settings.port || 3000
+        port: ttyPort
     });
     signale.success(`Terminal back-end initialized!`);
     tty.onclosed = (code, signal) => {
@@ -324,8 +346,7 @@ app.on('ready', async () => {
 
     // Support for more terminals, used for creating tabs (currently limited to 4 extra terms)
     extraTtys = {};
-    let basePort = settings.port || 3000;
-    basePort = Number(basePort) + 2;
+    let basePort = ttyPort + 2;
 
     for (let i = 0; i < 4; i++) {
         extraTtys[basePort+i] = null;

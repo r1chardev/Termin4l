@@ -212,3 +212,9 @@ div#main_shell_innercontainer pre#terminal4 {
 .xterm:not(.enable-mouse-events) {
     cursor: text;
 }
+
+/* xterm.js 6 draws its own scrollbar; hide it to keep the original look */
+.xterm .xterm-scrollable-element > .scrollbar,
+.xterm .xterm-scrollable-element > .shadow {
+    display: none !important;
+}

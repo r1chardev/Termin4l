@@ -360,6 +360,9 @@ async function getDisplayName() {
 
 // Create the UI's html structure and initialize the terminal client and the keyboard
 async function initUI() {
+    // The main process may pick another port if the configured one is busy
+    const ttyPort = await ipc.invoke("get-tty-port");
+
     document.body.innerHTML += `<section class="mod_column" id="mod_column_left">
         <h3 class="title"><p>PANEL</p><p>SYSTEM</p></h3>
     </section>
@@ -494,7 +497,7 @@ async function initUI() {
         0: new Terminal({
             role: "client",
             parentId: "terminal0",
-            port: window.settings.port || 3000
+            port: ttyPort
         })
     };
     window.currentTerm = 0;
@@ -548,7 +551,7 @@ window.remakeKeyboard = layout => {
 window.focusShellTab = number => {
     window.audioManager.folder.play();
 
-    if (number !== window.currentTerm && window.term[number]) {
+    if (number !== window.currentTerm && window.term && window.term[number]) {
         window.currentTerm = number;
 
         document.querySelectorAll(`ul#main_shell_tabs > li:not(:nth-child(${number + 1}))`).forEach(e => {

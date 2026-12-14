@@ -3,11 +3,10 @@ class Terminal {
         if (opts.role === "client") {
             if (!opts.parentId) throw "Missing options";
 
-            this.xTerm = require("xterm").Terminal;
-            const {AttachAddon} = require("xterm-addon-attach");
-            const {FitAddon} = require("xterm-addon-fit");
-            const {LigaturesAddon} = require("xterm-addon-ligatures");
-            const {WebglAddon} = require("xterm-addon-webgl");
+            this.xTerm = require("@xterm/xterm").Terminal;
+            const {AttachAddon} = require("@xterm/addon-attach");
+            const {FitAddon} = require("@xterm/addon-fit");
+            const {WebglAddon} = require("@xterm/addon-webgl");
             this.Ipc = require("electron").ipcRenderer;
 
             this.port = opts.port || 3000;
@@ -111,13 +110,13 @@ class Terminal {
                 letterSpacing: window.theme.terminal.letterSpacing || 0,
                 lineHeight: window.theme.terminal.lineHeight || 1,
                 scrollback: 1500,
-                bellStyle: "none",
                 theme: {
                     foreground: window.theme.terminal.foreground,
                     background: window.theme.terminal.background,
                     cursor: window.theme.terminal.cursor,
                     cursorAccent: window.theme.terminal.cursorAccent,
-                    selection: window.theme.terminal.selection,
+                    // renamed in xterm.js 5 (was "selection"); theme files keep the old key
+                    selectionBackground: window.theme.terminal.selectionBackground || window.theme.terminal.selection,
                     black: window.theme.colors.black || colorify("#2e3436", themeColor),
                     red: window.theme.colors.red || colorify("#cc0000", themeColor),
                     green: window.theme.colors.green || colorify("#4e9a06", themeColor),
@@ -140,8 +139,12 @@ class Terminal {
             this.term.loadAddon(fitAddon);
             this.term.open(document.getElementById(opts.parentId));
             this.term.loadAddon(new WebglAddon());
-            let ligaturesAddon = new LigaturesAddon();
-            this.term.loadAddon(ligaturesAddon);
+            // @xterm/addon-ligatures >= 0.10 ships as ESM only, so it can't be require()d.
+            // Ligatures are optional: load the addon asynchronously and keep going without it on failure.
+            const ligaturesPath = require("path").join(require("path").dirname(require.resolve("@xterm/addon-ligatures/package.json")), "lib", "addon-ligatures.mjs");
+            import(require("url").pathToFileURL(ligaturesPath).href).then(({LigaturesAddon}) => {
+                this.term.loadAddon(new LigaturesAddon());
+            }).catch(e => console.warn("Ligatures addon unavailable:", e));
             this.term.attachCustomKeyEventHandler(e => {
                 window.keyboard.keydownHandler(e);
                 return true;
@@ -483,8 +486,9 @@ class Terminal {
                 ws.on("close", (code, reason) => {
                     this.ondisconnected(code, reason);
                 });
-                ws.on("message", msg => {
-                    this.tty.write(msg);
+                // ws 8 delivers every message as a Buffer; text frames are keystrokes
+                ws.on("message", (msg, isBinary) => {
+                    this.tty.write(isBinary ? msg : msg.toString());
                 });
                 this.tty.onData(data => {
                     this._nextTickUpdateTtyCWD = true;
