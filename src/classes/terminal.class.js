@@ -145,6 +145,11 @@ class Terminal {
             import(require("url").pathToFileURL(ligaturesPath).href).then(({LigaturesAddon}) => {
                 this.term.loadAddon(new LigaturesAddon());
             }).catch(e => console.warn("Ligatures addon unavailable:", e));
+            // Commands from the t4l helper (src/assets/bin/t4l) arrive as a private OSC sequence
+            this.term.parser.registerOscHandler(7740, data => {
+                if (window.handleT4lCommand) window.handleT4lCommand(data);
+                return true;
+            });
             this.term.attachCustomKeyEventHandler(e => {
                 // Shift+Enter inserts a newline without running the line: send ESC+CR (Meta+Enter),
                 // which zsh binds to self-insert-unmeta and most TUIs (e.g. Claude Code) read as a newline.

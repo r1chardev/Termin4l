@@ -99,6 +99,21 @@ After launching Termin4l for the first time, default configuration files will be
 
 When reporting an issue, please test to see if it also occurs after deleting this directory to have it recreated with default settings (create a backup first).
 
+### The `t4l` command
+
+Shells started by Termin4l (Linux and macOS) have a `t4l` command to control the app from the terminal. For now it handles the sound effects:
+
+```
+t4l volume                  # show the current volumes
+t4l volume 40               # overall volume, 0-100
+t4l volume keys 0           # typing and Enter sounds
+t4l volume output 20        # sound of terminal output
+t4l volume ui 50            # every other interface sound
+t4l mute / t4l unmute       # silence or restore all sound effects
+```
+
+Changes apply at once to every open Termin4l window and are saved in `settings.json` (`audioVolume`, `audioVolumeKeys`, `audioVolumeOutput`, `audioVolumeUI`, `audioMuted`).
+
 ## Useful commands for the nerds
 
 **IMPORTANT NOTE:** the following instructions are meant for running Termin4l from the latest unoptimized, unreleased, development version. If you'd like to get stable software instead, refer to [these](#how-do-i-get-it) instructions. As of today, only Linux is officially tested and supported.

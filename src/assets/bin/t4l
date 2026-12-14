@@ -1,0 +1,106 @@
+#!/bin/sh
+# t4l: control Termin4l from one of its own shells.
+# Termin4l copies this script to <userData>/bin and puts that folder first in its shells' PATH.
+# Commands reach the window through a private OSC escape sequence (OSC 7740), which the
+# terminal running the command reads (see terminal.class.js); nothing listens anywhere else.
+
+settings="${TERMIN4L_SETTINGS:-$HOME/.config/Termin4l/settings.json}"
+
+usage() {
+    cat <<'EOF'
+Usage: t4l <command>
+
+  volume                     Show the sound effect volumes
+  volume <0-100>             Set the overall volume
+  volume <group> <0-100>     Set the volume of one group of sounds:
+                               keys    typing and Enter sounds
+                               output  sound of terminal output
+                               ui      every other interface sound
+  mute | unmute              Silence or restore all sound effects
+  help                       Show this help
+
+Changes apply at once to every open Termin4l window and are saved in settings.json.
+EOF
+}
+
+if [ "$TERM_PROGRAM" != "Termin4l" ]; then
+    echo "t4l: run this command from a Termin4l terminal" >&2
+    exit 1
+fi
+
+send() {
+    printf '\033]7740;%s\007' "$1" > /dev/tty
+}
+
+# Reads a number or boolean from settings.json (Termin4l writes one key per line)
+get() {
+    sed -n "s/^ *\"$1\": *\([0-9.]*\|true\|false\),\{0,1\} *$/\1/p" "$settings" 2>/dev/null | head -n 1
+}
+
+percent() {
+    awk -v v="${1:-1}" 'BEGIN { printf "%d%%", v * 100 + 0.5 }'
+}
+
+is_level() {
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    [ "$1" -le 100 ]
+}
+
+status() {
+    if [ "$(get audio)" = "false" ]; then
+        echo "Sound effects are disabled (setting \"audio\" is false)."
+    fi
+    if [ "$(get audioMuted)" = "true" ]; then
+        echo "Muted: run \"t4l unmute\" to hear the sound effects again."
+    fi
+    echo "overall  $(percent "$(get audioVolume)")"
+    echo "keys     $(percent "$(get audioVolumeKeys)")"
+    echo "output   $(percent "$(get audioVolumeOutput)")"
+    echo "ui       $(percent "$(get audioVolumeUI)")"
+    if [ "$(get disableFeedbackAudio)" = "true" ]; then
+        echo "Typing and output sounds are off (setting \"disableFeedbackAudio\" is true)."
+    fi
+}
+
+case "$1" in
+    volume|vol)
+        if [ $# -eq 1 ]; then
+            status
+        elif [ $# -eq 2 ] && is_level "$2"; then
+            send "volume;overall;$2"
+            echo "Overall volume: $2%"
+        elif [ $# -eq 3 ] && is_level "$3"; then
+            case "$2" in
+                keys|output|ui)
+                    send "volume;$2;$3"
+                    echo "Volume of $2: $3%"
+                    ;;
+                *)
+                    echo "t4l: unknown sound group \"$2\" (use keys, output or ui)" >&2
+                    exit 1
+                    ;;
+            esac
+        else
+            echo "t4l: volume levels go from 0 to 100" >&2
+            exit 1
+        fi
+        ;;
+    mute)
+        send "mute;on"
+        echo "Sound effects muted"
+        ;;
+    unmute)
+        send "mute;off"
+        echo "Sound effects on"
+        ;;
+    help|-h|--help|'')
+        usage
+        ;;
+    *)
+        echo "t4l: unknown command \"$1\"" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

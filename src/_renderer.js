@@ -534,6 +534,49 @@ async function initUI() {
     window.updateCheck = new UpdateChecker();
 }
 
+// Commands sent by the t4l helper from one of the app's shells (OSC 7740, see terminal.class.js)
+const audioSettingKeys = ["audio", "audioVolume", "audioVolumeKeys", "audioVolumeOutput", "audioVolumeUI", "audioMuted"];
+window.handleT4lCommand = data => {
+    let [cmd, ...args] = String(data).split(";");
+    let changes = {};
+    if (cmd === "volume") {
+        let level = Number(args[1]);
+        if (isNaN(level) || level < 0 || level > 100) return;
+        let key = {overall: "audioVolume", keys: "audioVolumeKeys", output: "audioVolumeOutput", ui: "audioVolumeUI"}[args[0]];
+        if (!key) return;
+        changes[key] = level / 100;
+    } else if (cmd === "mute") {
+        if (args[0] !== "on" && args[0] !== "off") return;
+        changes.audioMuted = (args[0] === "on");
+    } else {
+        return;
+    }
+    // Change only these keys in the file: window.settings also holds runtime-only overrides
+    let saved = JSON.parse(fs.readFileSync(settingsFile, {encoding: "utf-8"}));
+    Object.assign(saved, changes);
+    fs.writeFileSync(settingsFile, JSON.stringify(saved, "", 4));
+    Object.assign(window.settings, changes);
+    window.audioManager.applyVolumes(window.settings);
+};
+
+// Follow volume changes made from other windows
+let settingsWatchTimer = null;
+fs.watch(settingsFile, () => {
+    clearTimeout(settingsWatchTimer);
+    settingsWatchTimer = setTimeout(() => {
+        try {
+            let saved = JSON.parse(fs.readFileSync(settingsFile, {encoding: "utf-8"}));
+            audioSettingKeys.forEach(key => {
+                if (key in saved) window.settings[key] = saved[key];
+                else delete window.settings[key];
+            });
+            window.audioManager.applyVolumes(window.settings);
+        } catch (e) {
+            // File being written or invalid JSON: the next change event will catch up
+        }
+    }, 100);
+});
+
 window.themeChanger = theme => {
     ipc.send("setThemeOverride", theme);
     setTimeout(() => {
@@ -845,7 +888,14 @@ window.writeFile = (path) => {
 };
 
 window.writeSettingsFile = () => {
-    window.settings = {
+    // Start from the saved file so settings the form doesn't show (e.g. audioVolumeKeys) are kept
+    let saved = {};
+    try {
+        saved = JSON.parse(fs.readFileSync(settingsFile, {encoding: "utf-8"}));
+    } catch (e) {
+        // Unreadable file: write the form values alone
+    }
+    window.settings = Object.assign(saved, {
         shell: document.getElementById("settingsEditor-shell").value,
         shellArgs: document.getElementById("settingsEditor-shellArgs").value,
         cwd: document.getElementById("settingsEditor-cwd").value,
@@ -872,7 +922,7 @@ window.writeSettingsFile = () => {
         fsListView: (document.getElementById("settingsEditor-fsListView").value === "true"),
         experimentalGlobeFeatures: (document.getElementById("settingsEditor-experimentalGlobeFeatures").value === "true"),
         experimentalFeatures: (document.getElementById("settingsEditor-experimentalFeatures").value === "true")
-    };
+    });
 
     Object.keys(window.settings).forEach(key => {
         if (window.settings[key] === "undefined") {

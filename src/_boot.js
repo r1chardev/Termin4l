@@ -180,6 +180,20 @@ try {
 fs.readdirSync(innerFontsDir).forEach(e => {
     fs.writeFileSync(path.join(fontsDir, e), fs.readFileSync(path.join(innerFontsDir, e)));
 });
+// Helper commands for the app's own shells (t4l), put first in their PATH. Shell scripts:
+// not on Windows. They live in userData because nothing can be executed from inside the asar.
+const binDir = path.join(electron.app.getPath("userData"), "bin");
+if (process.platform !== "win32") {
+    try {
+        fs.mkdirSync(binDir, {recursive: true});
+        fs.readdirSync(path.join(__dirname, "assets", "bin")).forEach(e => {
+            fs.writeFileSync(path.join(binDir, e), fs.readFileSync(path.join(__dirname, "assets", "bin", e)), {mode: 0o755});
+            fs.chmodSync(path.join(binDir, e), 0o755);
+        });
+    } catch (e) {
+        signale.warn("Could not install the t4l helper command:", e.message);
+    }
+}
 
 // Version history logging
 const versionHistoryPath = path.join(electron.app.getPath("userData"), "versions_log.json");
@@ -328,8 +342,12 @@ app.on('ready', async () => {
         TERM: "xterm-256color",
         COLORTERM: "truecolor",
         TERM_PROGRAM: "Termin4l",
-        TERM_PROGRAM_VERSION: app.getVersion()
+        TERM_PROGRAM_VERSION: app.getVersion(),
+        TERMIN4L_SETTINGS: settingsFile
     }, settings.env);
+    if (process.platform !== "win32") {
+        cleanEnv.PATH = cleanEnv.PATH ? `${binDir}:${cleanEnv.PATH}` : binDir;
+    }
 
     const configuredPort = Number(settings.port) || 3000;
     const ttyPort = await findTtyPortBlock(configuredPort);
