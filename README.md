@@ -1,6 +1,13 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/wordmark-dark.svg">
+    <img alt="Termin4l" width="500" src="media/wordmark-light.svg">
+  </picture>
+</p>
+
 # Termin4l
 
-Termin4l is a fullscreen, cross-platform terminal emulator and system monitor that looks and feels like a sci-fi computer interface. It is a maintained continuation of the archived <a href="https://github.com/GitSquared/edex-ui">eDEX-UI</a> project, building on the work of <a href="https://github.com/andreas-hartmann/xdex-ui">Termin4l</a>.
+Termin4l is a fullscreen, cross-platform terminal emulator and system monitor that looks and feels like a sci-fi computer interface. It is a maintained continuation of the archived <a href="https://github.com/GitSquared/edex-ui">eDEX-UI</a> project, building on the work of <a href="https://github.com/andreas-hartmann/xdex-ui">xDEX-UI</a>.
 
 ---
 
