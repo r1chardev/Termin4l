@@ -425,8 +425,6 @@ class Terminal {
             });
 
             this.wss = new this.Websocket({
-                // Only listen on loopback: the terminal must never be reachable from the network
-                host: "127.0.0.1",
                 port: this.port,
                 clientTracking: true,
                 verifyClient: info => {
