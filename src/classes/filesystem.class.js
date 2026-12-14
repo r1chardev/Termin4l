@@ -62,7 +62,14 @@ class FilesystemDisplay {
         this._timer = setInterval(() => {
             if (this._runNextTick === true) {
                 this._runNextTick = false;
-                this.readFS(this.dirpath);
+                // Shells like zsh touch their history/lock files in the cwd on every
+                // command (create + delete), which fires the watcher. Only redraw if
+                // the set of entries actually changed.
+                const dir = this.dirpath;
+                fs.readdir(dir, (err, names) => {
+                    if (!err && dir === this.dirpath && names.sort().join("\0") === this._lastEntries) return;
+                    this.readFS(dir);
+                });
             }
         }, 1000);
 
@@ -175,6 +182,7 @@ class FilesystemDisplay {
                 }
             });
 
+            this._lastEntries = Array.isArray(content) ? [...content].sort().join("\0") : null;
             this.reCalculateDiskUsage(tcwd);
 
             this.cwd = [];
