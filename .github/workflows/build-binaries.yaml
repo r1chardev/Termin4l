@@ -72,11 +72,13 @@ jobs:
     - name: Build for armv7l
       run: |
         # node:24 has no linux/arm/v7 image; Node 22 is the last line published for armv7.
+        # electron-builder 26 ships no 7za and no desktop-file-validate for arm32: use Debian's
+        # and hand it a pre-extracted (checksum-verified) AppImage toolset via APPIMAGE_TOOLS_PATH.
         docker run --rm --platform linux/arm/v7 \
           -e GH_TOKEN=${{ secrets.GITHUB_TOKEN }} \
           -v "$PWD":/work -w /work \
           node:22-bookworm \
-          bash -lc "apt-get update -qq && apt-get install -y -qq p7zip-full >/dev/null && export ELECTRON_BUILDER_7ZIP_PATH=/usr/bin/7za && npm install --ignore-scripts && ./node_modules/.bin/electron-builder build -l --armv7l"
+          bash -lc "set -e; apt-get update -qq && apt-get install -y -qq p7zip-full desktop-file-utils >/dev/null && export ELECTRON_BUILDER_7ZIP_PATH=/usr/bin/7za && curl -fsSL -o /tmp/appimage.7z https://github.com/electron-userland/electron-builder-binaries/releases/download/appimage-12.0.1/appimage-12.0.1.7z && echo 'd12ff7eb8f1d1ec4652ca5237a7fbdca33acc0c758045636feca62dc6ecb8ec4  /tmp/appimage.7z' | sha256sum -c - && 7za x -o/tmp/appimage-tools /tmp/appimage.7z >/dev/null && cp /usr/bin/desktop-file-validate /tmp/appimage-tools/linux-arm32/ && export APPIMAGE_TOOLS_PATH=/tmp/appimage-tools && npm install --ignore-scripts && ./node_modules/.bin/electron-builder build -l --armv7l"
     - uses: actions/upload-artifact@v4
       with:
         name: Linux-armv7l-AppImage
