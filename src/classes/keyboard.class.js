@@ -403,6 +403,8 @@ class Keyboard {
         if (this.container.dataset.isAltOn === "true" && key.dataset.alt_cmd) cmd = key.dataset.alt_cmd;
         if (this.container.dataset.isAltOn === "true" && this.container.dataset.isShiftOn === "true" && key.dataset.altshift_cmd) cmd = key.dataset.altshift_cmd;
         if (this.container.dataset.isFnOn === "true" && key.dataset.fn_cmd) cmd = key.dataset.fn_cmd;
+        // Shift+Enter: insert a newline instead of running the line (same sequence as the physical key, see terminal.class.js)
+        if (cmd === "\r" && this.container.dataset.isShiftOn === "true" && this.container.dataset.isCtrlOn !== "true" && this.container.dataset.isAltOn !== "true") cmd = "\x1b\r";
         if (this.container.dataset.isNextCircum === "true") {
             cmd = this.addCircum(cmd);
             this.container.dataset.isNextCircum = "false";

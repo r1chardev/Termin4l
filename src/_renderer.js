@@ -589,8 +589,8 @@ window.focusShellTab = number => {
                 window.term[number].onclose = e => {
                     delete window.term[number].onprocesschange;
                     document.getElementById("shell_tab" + number).innerHTML = "<p>EMPTY</p>";
-                    document.getElementById("terminal" + number).innerHTML = "";
                     window.term[number].term.dispose();
+                    document.getElementById("terminal" + number).innerHTML = "";
                     delete window.term[number];
                     window.useAppShortcut("PREVIOUS_TAB");
                 };

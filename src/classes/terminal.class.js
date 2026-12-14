@@ -146,6 +146,15 @@ class Terminal {
                 this.term.loadAddon(new LigaturesAddon());
             }).catch(e => console.warn("Ligatures addon unavailable:", e));
             this.term.attachCustomKeyEventHandler(e => {
+                // Shift+Enter inserts a newline without running the line: send ESC+CR (Meta+Enter),
+                // which zsh binds to self-insert-unmeta and most TUIs (e.g. Claude Code) read as a newline.
+                if (e.key === "Enter" && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                    if (e.type === "keydown") {
+                        window.keyboard.keydownHandler(e);
+                        this.write("\x1b\r");
+                    }
+                    return false;
+                }
                 window.keyboard.keydownHandler(e);
                 return true;
             });
@@ -424,6 +433,9 @@ class Terminal {
 
             this.tty.onExit((code, signal) => {
                 this._closed = true;
+                // Since ws 8, wss.close() no longer closes open connections: close them here
+                // so the renderer gets its onclose and frees the tab instead of leaving it dead.
+                if (this.wss) this.wss.clients.forEach(client => client.close());
                 this.onclosed(code, signal);
             });
 
