@@ -101,12 +101,12 @@
   "dependencies": {
     "@electron/rebuild": "4.2.0",
     "clean-css": "5.3.3",
-    "electron": "43.2.0",
-    "electron-builder": "^26.0.12",
+    "electron": "43.9.2",
+    "electron-builder": "^26.18.0",
     "mime-types": "^3.0.2",
     "node-abi": "^4.35.0",
     "node-json-minify": "3.0.0",
-    "terser": "5.51.2"
+    "terser": "^5.51.4"
   },
   "optionalDependencies": {
     "cson-parser": "4.0.9"
