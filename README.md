@@ -99,6 +99,10 @@ After launching Termin4l for the first time, default configuration files will be
 
 When reporting an issue, please test to see if it also occurs after deleting this directory to have it recreated with default settings (create a backup first).
 
+### Select all with Ctrl+A
+
+Ctrl+A selects everything in the app's text fields. In zsh it selects the command line you are typing: type to replace it, press Backspace or Delete to remove it, or Ctrl+Shift+C to copy it. Full-screen programs such as vim, nano or tmux still receive Ctrl+A as usual. Termin4l loads this through a small zsh integration (`ZDOTDIR`), which still runs your own `.zshenv`, `.zprofile`, `.zshrc` and `.zlogin`.
+
 ### The `t4l` command
 
 Shells started by Termin4l (Linux and macOS) have a `t4l` command to control the app from the terminal. For now it handles the sound effects:

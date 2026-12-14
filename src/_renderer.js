@@ -1201,8 +1201,12 @@ document.addEventListener("keydown", e => {
     if (e.code === "KeyD" && e.ctrlKey) {
         e.preventDefault();
     }
+    // Ctrl+A: native select-all in the app's text fields; elsewhere it would select the whole page.
+    // In the terminal xterm.js takes the key itself (zsh's integration binds it to select the command line).
     if (e.code === "KeyA" && e.ctrlKey) {
-        e.preventDefault();
+        let t = e.target;
+        let editable = t && (t.isContentEditable || ((t.tagName === "INPUT" || t.tagName === "TEXTAREA") && !t.classList.contains("xterm-helper-textarea")));
+        if (!editable) e.preventDefault();
     }
 });
 

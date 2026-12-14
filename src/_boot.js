@@ -194,6 +194,20 @@ if (process.platform !== "win32") {
         signale.warn("Could not install the t4l helper command:", e.message);
     }
 }
+// Shell integration for zsh (Ctrl+A selects the command line): loaded through ZDOTDIR, see assets/shell/zsh
+const zshIntegrationDir = path.join(electron.app.getPath("userData"), "shell", "zsh");
+let zshIntegration = false;
+if (process.platform !== "win32") {
+    try {
+        fs.mkdirSync(zshIntegrationDir, {recursive: true});
+        const src = path.join(__dirname, "assets", "shell", "zsh");
+        fs.writeFileSync(path.join(zshIntegrationDir, ".zshenv"), fs.readFileSync(path.join(src, "zshenv")));
+        fs.writeFileSync(path.join(zshIntegrationDir, "t4l.zsh"), fs.readFileSync(path.join(src, "t4l.zsh")));
+        zshIntegration = true;
+    } catch (e) {
+        signale.warn("Could not install the zsh integration:", e.message);
+    }
+}
 
 // Version history logging
 const versionHistoryPath = path.join(electron.app.getPath("userData"), "versions_log.json");
@@ -347,6 +361,10 @@ app.on('ready', async () => {
     }, settings.env);
     if (process.platform !== "win32") {
         cleanEnv.PATH = cleanEnv.PATH ? `${binDir}:${cleanEnv.PATH}` : binDir;
+    }
+    if (zshIntegration && path.basename(settings.shell) === "zsh") {
+        if (typeof cleanEnv.ZDOTDIR === "string") cleanEnv.T4L_ORIG_ZDOTDIR = cleanEnv.ZDOTDIR;
+        cleanEnv.ZDOTDIR = zshIntegrationDir;
     }
 
     const configuredPort = Number(settings.port) || 3000;

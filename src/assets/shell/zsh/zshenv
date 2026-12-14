@@ -1,0 +1,24 @@
+# Termin4l shell integration for zsh, installed as <userData>/shell/zsh/.zshenv.
+# Termin4l starts zsh with ZDOTDIR pointing here. Put the user's ZDOTDIR back first, so zsh goes on
+# to read the user's own .zprofile, .zshrc and .zlogin as usual, and child shells never see ours.
+_t4l_integration_dir="$ZDOTDIR"
+if [[ -n "${T4L_ORIG_ZDOTDIR+x}" ]]; then
+    export ZDOTDIR="$T4L_ORIG_ZDOTDIR"
+else
+    unset ZDOTDIR
+fi
+unset T4L_ORIG_ZDOTDIR
+
+[[ -f "${ZDOTDIR:-$HOME}/.zshenv" ]] && source "${ZDOTDIR:-$HOME}/.zshenv"
+
+# The integration itself runs once, right before the first prompt: after the user's .zshrc,
+# so its key bindings and plugins can't override it.
+if [[ -o interactive ]]; then
+    autoload -Uz add-zsh-hook
+    _t4l_setup() {
+        add-zsh-hook -d precmd _t4l_setup
+        unfunction _t4l_setup
+        source "$_t4l_integration_dir/t4l.zsh"
+    }
+    add-zsh-hook precmd _t4l_setup
+fi

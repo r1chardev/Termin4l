@@ -147,9 +147,15 @@ class Terminal {
             }).catch(e => console.warn("Ligatures addon unavailable:", e));
             // Commands from the t4l helper (src/assets/bin/t4l) arrive as a private OSC sequence
             this.term.parser.registerOscHandler(7740, data => {
+                // The zsh integration reports the command line selected with Ctrl+A (base64, empty: none)
+                if (data.startsWith("selection;")) {
+                    this.shellSelection = Buffer.from(data.slice(10), "base64").toString("utf-8");
+                    return true;
+                }
                 if (window.handleT4lCommand) window.handleT4lCommand(data);
                 return true;
             });
+            this.shellSelection = "";
             this.term.attachCustomKeyEventHandler(e => {
                 // Shift+Enter inserts a newline without running the line: send ESC+CR (Meta+Enter),
                 // which zsh binds to self-insert-unmeta and most TUIs (e.g. Claude Code) read as a newline.
@@ -309,7 +315,13 @@ class Terminal {
 
             this.clipboard = {
                 copy: () => {
-                    if (!this.term.hasSelection()) return false;
+                    if (!this.term.hasSelection()) {
+                        // Command line selected in zsh with Ctrl+A
+                        if (!this.shellSelection) return false;
+                        remote.clipboard.writeText(this.shellSelection);
+                        this.clipboard.didCopy = true;
+                        return true;
+                    }
                     document.execCommand("copy");
                     this.term.clearSelection();
                     this.clipboard.didCopy = true;
