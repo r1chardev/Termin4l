@@ -73,6 +73,10 @@ if (process.env.https_proxy) delete process.env.https_proxy;
 app.commandLine.appendSwitch("ignore-gpu-blocklist");
 app.commandLine.appendSwitch("enable-gpu-rasterization");
 app.commandLine.appendSwitch("enable-video-decode");
+// On Wayland, Chromium tags the page as sRGB and converts it for the compositor's
+// gamma 2.2 display description, which lifts near-black colours (#05080d is shown
+// as #0d1115) and washes out the themes. Render colours as-is, like under X11.
+app.commandLine.appendSwitch("disable-features", "WaylandWpColorManagerV1");
 
 // Fix userData folder not setup on Windows
 try {
