@@ -113,5 +113,9 @@
   },
   "devDependencies": {
     "electron-rebuild": "^3.2.9"
+  },
+  "allowScripts": {
+    "electron-winstaller": false,
+    "lzma-native": false
   }
 }
