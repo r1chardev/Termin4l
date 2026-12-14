@@ -74,8 +74,8 @@ jobs:
         docker run --rm --platform linux/arm/v7 \
           -e GH_TOKEN=${{ secrets.GITHUB_TOKEN }} \
           -v "$PWD":/work -w /work \
-          node:20-bullseye \
-          bash -lc "npm install --ignore-scripts && ./node_modules/.bin/electron-builder build -l --armv7l"
+          node:24-bookworm \
+          bash -lc "apt-get update -qq && apt-get install -y -qq p7zip-full >/dev/null && export ELECTRON_BUILDER_7ZIP_PATH=/usr/bin/7za && npm install --ignore-scripts && ./node_modules/.bin/electron-builder build -l --armv7l"
     - uses: actions/upload-artifact@v4
       with:
         name: Linux-armv7l-AppImage
@@ -111,7 +111,7 @@ jobs:
         docker run --rm --platform linux/arm64 \
           -e GH_TOKEN=${{ secrets.GITHUB_TOKEN }} \
           -v "$PWD":/work -w /work \
-          node:20-bullseye \
+          node:24-bookworm \
           bash -lc "npm install --ignore-scripts && ./node_modules/.bin/electron-builder build -l --arm64"
     - uses: actions/upload-artifact@v4
       with:
