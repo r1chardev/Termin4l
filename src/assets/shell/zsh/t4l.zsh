@@ -62,3 +62,26 @@ bindkey -M t4l-select -R '\M-^@'-'\M-^?' _t4l-replace-selection
 bindkey -M t4l-select '^?' _t4l-delete-selection
 bindkey -M t4l-select '^H' _t4l-delete-selection
 bindkey -M t4l-select '^[[3~' _t4l-delete-selection
+
+# Syntax highlighting in the design system's terms, when zsh-syntax-highlighting is loaded.
+# The terminal palette is tinted to the theme colour, so the plugin's green and red come out as dull
+# greys and valid commands looked darker than plain text. Valid commands become bold in the theme
+# colour; unknown ones take the theme's alert red (T4L_COLOR_ALERT). Styles the user changed are kept:
+# only those still at the plugin's default are replaced.
+if (( ${+ZSH_HIGHLIGHT_STYLES} )); then
+    _t4l_style() {
+        local key=$1 default=$2 style=$3
+        [[ ${ZSH_HIGHLIGHT_STYLES[$key]-$default} == $default ]] && ZSH_HIGHLIGHT_STYLES[$key]=$style
+    }
+    for _t4l_key in command builtin function alias hashed-command; do
+        _t4l_style $_t4l_key 'fg=green' 'bold'
+    done
+    for _t4l_key in precommand suffix-alias autodirectory; do
+        _t4l_style $_t4l_key 'fg=green,underline' 'bold,underline'
+    done
+    _t4l_style global-alias 'fg=cyan' 'bold'
+    _t4l_style reserved-word 'fg=yellow' 'bold'
+    [[ $T4L_COLOR_ALERT =~ '^#[0-9a-fA-F]{6}$' ]] && _t4l_style unknown-token 'fg=red,bold' "fg=$T4L_COLOR_ALERT"
+    unset _t4l_key
+    unfunction _t4l_style
+fi

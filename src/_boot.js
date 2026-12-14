@@ -365,6 +365,14 @@ app.on('ready', async () => {
     if (zshIntegration && path.basename(settings.shell) === "zsh") {
         if (typeof cleanEnv.ZDOTDIR === "string") cleanEnv.T4L_ORIG_ZDOTDIR = cleanEnv.ZDOTDIR;
         cleanEnv.ZDOTDIR = zshIntegrationDir;
+        // Alert red of the theme (same as the UI's --color_red), for unknown commands in syntax highlighting
+        try {
+            const theme = JSON.parse(fs.readFileSync(path.join(themesDir, settings.theme + ".json"), {encoding: "utf-8"}));
+            const red = (theme.colors && typeof theme.colors.red === "string") ? theme.colors.red : "#ff0000";
+            if (/^#[0-9a-fA-F]{6}$/.test(red)) cleanEnv.T4L_COLOR_ALERT = red;
+        } catch (e) {
+            // No theme file: keep the plugin's own colour
+        }
     }
 
     const configuredPort = Number(settings.port) || 3000;
