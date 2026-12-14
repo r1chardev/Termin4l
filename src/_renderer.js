@@ -1066,28 +1066,52 @@ window.useAppShortcut = action => {
     }
 };
 
-// Global keyboard shortcuts
-const globalShortcut = remote.globalShortcut;
-globalShortcut.unregisterAll();
+// Keyboard shortcuts
+// Handled in the window instead of with Electron's globalShortcut: on Wayland global grabs
+// never fire for a native Wayland window, so none of the shortcuts worked there.
+// Triggers keep the Electron accelerator format used in shortcuts.json ("Ctrl+Shift+C", "Ctrl+Tab"...).
+remote.globalShortcut.unregisterAll(); // drop grabs left by older versions
+
+const accelKeyAliases = {
+    return: "enter", esc: "escape", up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright",
+    plus: "+", space: " ", del: "delete", ins: "insert"
+};
+const parseAccelerator = accel => {
+    let parsed = {ctrl: false, shift: false, alt: false, meta: false, key: null};
+    accel.split(/\+(?!$)/).forEach(part => {
+        let p = part.trim().toLowerCase();
+        if (["ctrl", "control", "commandorcontrol", "cmdorctrl"].includes(p)) parsed.ctrl = true;
+        else if (p === "shift") parsed.shift = true;
+        else if (["alt", "option", "altgr"].includes(p)) parsed.alt = true;
+        else if (["super", "meta", "cmd", "command"].includes(p)) parsed.meta = true;
+        else parsed.key = accelKeyAliases[p] || p;
+    });
+    return parsed;
+};
+// Physical key of an event, independent of Shift and of the keyboard layout for letters and digits
+const eventAccelKey = e => {
+    if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3).toLowerCase();
+    if (/^(Digit|Numpad)[0-9]$/.test(e.code)) return e.code.slice(-1);
+    return e.key.toLowerCase();
+};
 
 window.registerKeyboardShortcuts = () => {
+    window._keyboardShortcuts = [];
+    let add = (trigger, fn) => window._keyboardShortcuts.push({accel: parseAccelerator(trigger), fn});
+
     window.shortcuts.forEach(cut => {
         if (!cut.enabled) return;
 
         if (cut.type === "app") {
             if (cut.action === "TAB_X") {
                 for (let i = 1; i <= 5; i++) {
-                    let trigger = cut.trigger.replace("X", i);
-                    let dfn = () => { window.useAppShortcut(`TAB_${i}`) };
-                    globalShortcut.register(trigger, dfn);
+                    add(cut.trigger.replace("X", i), () => window.useAppShortcut(`TAB_${i}`));
                 }
             } else {
-                globalShortcut.register(cut.trigger, () => {
-                    window.useAppShortcut(cut.action);
-                });
+                add(cut.trigger, () => window.useAppShortcut(cut.action));
             }
         } else if (cut.type === "shell") {
-            globalShortcut.register(cut.trigger, () => {
+            add(cut.trigger, () => {
                 let fn = (cut.linebreak) ? "writelr" : "write";
                 window.term[window.currentTerm][fn](cut.action);
             });
@@ -1098,14 +1122,18 @@ window.registerKeyboardShortcuts = () => {
 };
 window.registerKeyboardShortcuts();
 
-// See #361
-window.addEventListener("focus", () => {
-    window.registerKeyboardShortcuts();
-});
-
-window.addEventListener("blur", () => {
-    globalShortcut.unregisterAll();
-});
+// Capture phase on window: runs before xterm.js and the on-screen keyboard see the key
+window.addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    let key = eventAccelKey(e);
+    let cut = window._keyboardShortcuts.find(({accel}) =>
+        accel.key === key && accel.ctrl === e.ctrlKey && accel.shift === e.shiftKey
+        && accel.alt === e.altKey && accel.meta === e.metaKey);
+    if (!cut) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    cut.fn();
+}, true);
 
 // Prevent showing menu, exiting fullscreen or app with keyboard shortcuts
 document.addEventListener("keydown", e => {
