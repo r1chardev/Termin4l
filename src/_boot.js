@@ -248,7 +248,10 @@ function createWindow(settings) {
         }
     }
     if (!settings.allowWindowed) {
-        win.setResizable(false);
+        // On Wayland, a non-resizable fullscreen window gets the (invisible) resize
+        // borders added to its size and overflows the screen (e.g. 2624x1524 on a
+        // 2560x1440 display). A fullscreen window can't be resized anyway.
+        if (!settings.forceFullscreen) win.setResizable(false);
     } else if (!require(lastWindowStateFile)["useFullscreen"]) {
         win.setFullScreen(false);
     }

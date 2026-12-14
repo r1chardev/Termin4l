@@ -166,8 +166,11 @@ div.keyboard_row#row_2 > div.keyboard_enter {
     width: 7.78vh;
     min-width: 7.78vh;
     margin-top: 0vh;
-    height: 6.389vh;
-    top: -0.37vh;
+    /* Overlap the upper half's bottom border so both halves read as one key.
+       The extra 2px keep the overlap when the browser rounds border widths
+       to whole pixels (recent Chromium does; the original targeted 2021's). */
+    height: calc(6.389vh + 2px);
+    top: calc(-0.37vh - 2px);
     right: -1vh;
 }
 
