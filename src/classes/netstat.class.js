@@ -47,10 +47,13 @@ class Netstat {
         };
         let geolite2 = require("geolite2-redist");
         let maxmind = require("maxmind");
-        geolite2.downloadDbs(require("path").join(require("@electron/remote").app.getPath("userData"), "geoIPcache")).then(() => {
+        // geolite2-redist 3.x takes {path} in downloadDbs() and the directory as open()'s 3rd argument;
+        // otherwise it writes into its own folder, which is read-only inside the packaged app.
+        const geoIPdir = require("path").join(require("@electron/remote").app.getPath("userData"), "geoIPcache");
+        geolite2.downloadDbs({path: geoIPdir, dbList: ["GeoLite2-City"]}).then(() => {
            geolite2.open('GeoLite2-City', path => {
                 return maxmind.open(path);
-            }).catch(e => {throw e}).then(lookup => {
+            }, geoIPdir).catch(e => {throw e}).then(lookup => {
                 this.geoLookup = lookup;
                 this.lastconn.finished = true;
             });

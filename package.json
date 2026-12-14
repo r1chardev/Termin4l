@@ -60,7 +60,8 @@
         "AppImage"
       ],
       "category": "System",
-      "icon": "media/linuxIcons"
+      "icon": "media/linuxIcons",
+      "syncDesktopName": true
     },
     "appImage": {
       "artifactName": "Termin4l-Linux-${arch}.AppImage"
@@ -113,5 +114,6 @@
   },
   "allowScripts": {
     "electron-winstaller": false
-  }
+  },
+  "desktopName": "termin4l.desktop"
 }
