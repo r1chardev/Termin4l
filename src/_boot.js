@@ -22,18 +22,26 @@ signale.start(`Starting Termin4l v${app.getVersion()}`);
 signale.info(`With Node ${process.versions.node} and Electron ${process.versions.electron}`);
 signale.info(`Renderer is Chrome ${process.versions.chrome}`);
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-    signale.info("Termin4l is already running: bringing its window to the front.");
-    app.exit(0);
+// Launching Termin4l again (e.g. with the keyboard shortcut) opens another independent window,
+// like any terminal emulator. Each instance takes its own block of tty ports (see findTtyPortBlock).
+// The lock only tells the first instance apart: later ones keep Chromium's session data (caches)
+// in a private temporary folder, so they don't fight over the one in userData. Chromium keeps
+// writing there while shutting down, so each folder is named after its PID and removed by the
+// next launch once that process is gone.
+{
+    const fs = require("fs"), path = require("path"), tmp = require("os").tmpdir();
+    for (const dir of fs.readdirSync(tmp)) {
+        const m = dir.match(/^termin4l-session-(\d+)-/);
+        if (!m) continue;
+        try { process.kill(Number(m[1]), 0); continue; } catch (e) { if (e.code === "EPERM") continue; }
+        try { fs.rmSync(path.join(tmp, dir), {recursive: true, force: true}); } catch (e) { /* best effort */ }
+    }
 }
-// Launching it again (e.g. with the keyboard shortcut) brings the open window to the front
-app.on("second-instance", () => {
-    if (typeof win === "undefined" || !win || win.isDestroyed()) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-});
+if (!app.requestSingleInstanceLock()) {
+    const sessionDir = require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), `termin4l-session-${process.pid}-`));
+    app.setPath("sessionData", sessionDir);
+    signale.info(`Another Termin4l is running: opening a new window (session data in ${sessionDir})`);
+}
 
 signale.time("Startup");
 
