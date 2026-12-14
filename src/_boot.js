@@ -24,9 +24,16 @@ signale.info(`Renderer is Chrome ${process.versions.chrome}`);
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
-    signale.fatal("Error: Another instance of Termin4l is already running. Cannot proceed.");
-    app.exit(1);
+    signale.info("Termin4l is already running: bringing its window to the front.");
+    app.exit(0);
 }
+// Launching it again (e.g. with the keyboard shortcut) brings the open window to the front
+app.on("second-instance", () => {
+    if (typeof win === "undefined" || !win || win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+});
 
 signale.time("Startup");
 
@@ -77,7 +84,8 @@ try {
 // Create default settings file
 if (!fs.existsSync(settingsFile)) {
     fs.writeFileSync(settingsFile, JSON.stringify({
-        shell: (process.platform === "win32") ? "powershell.exe" : "bash",
+        // Default to the user's login shell (e.g. zsh), not always bash
+        shell: (process.platform === "win32") ? "powershell.exe" : (require("os").userInfo().shell || "bash"),
         shellArgs: '',
         cwd: electron.app.getPath("home"),
         keyboard: "en-US",
