@@ -36,7 +36,7 @@ It might or might not be a joke taken too seriously.
 - Full support for touch-enabled displays, including an on-screen keyboard.
 - Directory viewer that follows the CWD (current working directory) of the terminal.
 - Advanced customization using themes, on-screen keyboard layouts, CSS injections. See the [wiki](https://github.com/GitSquared/edex-ui/wiki) for more info.
-- Optional sound effects made by a talented sound designer for maximum hollywood hacking vibe.
+- Optional sound effects made by a talented sound designer for maximum hollywood hacking vibe, with per-group volumes you can change from the shell with the [`t4l` command](#the-t4l-command).
 
 ## Screenshots
 ![Default screenshot](media/screenshot_default.png)
