@@ -1,8 +1,8 @@
 {
-  "name": "xdex-ui",
-  "productName": "xDEX-UI",
-  "version": "3.0.0",
-  "description": "xDEX-UI sci-fi interface",
+  "name": "termin4l",
+  "productName": "Termin4l",
+  "version": "3.1.0",
+  "description": "Termin4l sci-fi interface",
   "keywords": [
     "desktop",
     "sci-fi",
@@ -17,14 +17,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andreas-hartmann/xdex-ui"
+    "url": "git+https://github.com/r1chardev/Termin4l"
   },
   "author": "Gabriel 'Squared' SAILLARD <gabriel@saillard.dev> (https://gaby.dev)",
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/andreas-hartmann/xdex-ui/issues"
+    "url": "https://github.com/r1chardev/Termin4l/issues"
   },
-  "homepage": "https://github.com/andreas-hartmann/xdex-ui#readme",
+  "homepage": "https://github.com/r1chardev/Termin4l#readme",
   "dependencies": {
     "@electron/remote": "2.1.2",
     "augmented-ui": "^1.1.2",
