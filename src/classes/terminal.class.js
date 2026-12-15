@@ -138,7 +138,32 @@ class Terminal {
             let fitAddon = new FitAddon();
             this.term.loadAddon(fitAddon);
             this.term.open(document.getElementById(opts.parentId));
-            this.term.loadAddon(new WebglAddon());
+            // The WebGL context can be lost (suspend/resume, GPU process restart): the shell keeps
+            // working but the canvas never repaints. Drop the addon and start a fresh one; if WebGL
+            // can't come back, xterm.js keeps drawing with its DOM renderer.
+            this._webglLosses = [];
+            const loadWebgl = () => {
+                let webgl;
+                try {
+                    webgl = new WebglAddon();
+                    this.term.loadAddon(webgl);
+                } catch (e) {
+                    console.warn("WebGL renderer unavailable, using the DOM renderer:", e);
+                    return;
+                }
+                webgl.onContextLoss(() => {
+                    webgl.dispose();
+                    let now = Date.now();
+                    this._webglLosses = this._webglLosses.filter(t => now - t < 60000).concat(now);
+                    if (this._webglLosses.length > 3) {
+                        console.warn("WebGL context keeps getting lost: staying on the DOM renderer");
+                    } else {
+                        setTimeout(loadWebgl, 500);
+                    }
+                    this.term.refresh(0, this.term.rows - 1);
+                });
+            };
+            loadWebgl();
             // @xterm/addon-ligatures >= 0.10 ships as ESM only, so it can't be require()d.
             // Ligatures are optional: load the addon asynchronously and keep going without it on failure.
             const ligaturesPath = require("path").join(require("path").dirname(require.resolve("@xterm/addon-ligatures/package.json")), "lib", "addon-ligatures.mjs");

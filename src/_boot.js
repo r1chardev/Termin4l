@@ -498,6 +498,14 @@ app.on('web-contents-created', (e, contents) => {
     });
 });
 
+// After suspend the GPU may come back with stale canvases: have the UI repaint the terminals
+app.whenReady().then(() => {
+    electron.powerMonitor.on("resume", () => {
+        signale.info("System resumed: repainting terminals");
+        if (win && !win.isDestroyed()) win.webContents.send("system-resume");
+    });
+});
+
 app.on('window-all-closed', () => {
     signale.info("All windows closed");
     app.quit();

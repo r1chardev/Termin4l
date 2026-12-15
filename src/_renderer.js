@@ -593,6 +593,25 @@ window.remakeKeyboard = layout => {
     ipc.send("setKbOverride", layout);
 };
 
+// Back from suspend: repaint every terminal (the WebGL renderer may keep a frozen frame;
+// a lost WebGL context is handled in terminal.class.js)
+ipc.on("system-resume", () => {
+    if (!window.term) return;
+    Object.values(window.term).forEach(t => {
+        if (!t || !t.term) return;
+        try {
+            if (t.term.clearTextureAtlas) t.term.clearTextureAtlas();
+            t.term.refresh(0, t.term.rows - 1);
+        } catch (e) {
+            console.warn("Could not repaint a terminal after resume:", e);
+        }
+    });
+    if (window.term[window.currentTerm]) {
+        window.term[window.currentTerm].fit();
+        window.term[window.currentTerm].term.focus();
+    }
+});
+
 window.focusShellTab = number => {
     window.audioManager.folder.play();
 
